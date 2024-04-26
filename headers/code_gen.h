@@ -6,7 +6,7 @@
 /*   By: qmattor <Quincy_Mattor@student.uml.edu>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/24 12:27:10 by qmattor           #+#    #+#             */
-/*   Updated: 2024/04/26 12:25:11 by qmattor          ###   ########.fr       */
+/*   Updated: 2024/04/26 14:47:21 by qmattor          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,5 +19,6 @@
 
 void code_gen(t_file *tree);
 void gen_global(t_global *global);
+void gen_func(t_func *func);
 
 #endif

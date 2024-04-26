@@ -2,7 +2,12 @@
 
 CC := gcc
 NAME := bminor_compiler.out
-SRC := src/struct_stuff.c src/type_check.c src/variable_tables.c src/code_gen.c src/scratch_pad.c
+SRC :=	src/struct_stuff.c\
+		src/type_check.c\
+		src/variable_tables.c\
+		src/code_gen.c\
+		src/scratch_pad.c\
+		src/label.c
 OBJ := $(patsubst %.c,%.o,$(SRC))
 LIBFT := libft/libft.a
 
