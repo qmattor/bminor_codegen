@@ -300,7 +300,7 @@ arr_literal	: OPEN_BRACKET CLOSE_BRACKET				{$$ = NULL}
 
 decla		: VAR COLON type	{$$ = create_dec($3, $1)}
 			;
-auto_decla	: VAR COLON type	{$$ = create_dec($3, $1)}
+auto_decla	: VAR COLON auto	{$$ = create_dec($3, $1)}
 			;
 
 //misc

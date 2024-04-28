@@ -23,6 +23,10 @@
 "else"						return(ELSE);
 "true"						return(TRUE);
 "false"						return(FALSE);
+"--"						return(DEC);
+"++"						return(INC);
+"-"							return(MINUS);
+"+"							return(PLUS);
 "for"						return(FOR);
 "while"						return(WHILE);
 "function"					return(FUNC);
@@ -39,10 +43,6 @@
 "<"							return(LT);
 ">"							return(GT);
 ";"							return(SEMI);
-"--"						return(DEC);
-"++"						return(INC);
-"-"							return(MINUS);
-"+"							return(PLUS);
 "*"							return(MULT);
 "/"							return(DIV);
 "("							return(OPEN_PARENT);

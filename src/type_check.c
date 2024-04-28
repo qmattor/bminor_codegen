@@ -174,9 +174,6 @@ t_type *expr_resolve(t_expr *expr) {
     return tmp;
   case EXPR_PARENT:
     return expr_resolve(expr->left);
-  case EXPR_AR_DEREF:
-    exit(BAD);
-    break;
   case EXPR_VAL:
     free(tmp);
     return value_resolve(expr->value);

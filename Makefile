@@ -7,12 +7,18 @@ SRC :=	src/struct_stuff.c\
 		src/variable_tables.c\
 		src/code_gen.c\
 		src/scratch_pad.c\
-		src/label.c
+		src/label.c\
+		src/variable_management.c
 OBJ := $(patsubst %.c,%.o,$(SRC))
 LIBFT := libft/libft.a
+CFLAGS := -Wall -Werror -Wextra
 
 
-all: parser.tab.c lex.yy.c $(SRC)
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+
+all: parser.tab.c lex.yy.c $(OBJ)
 	make -C libft
 	$(CC) -o $(NAME) main.c $^ $(LIBFT)
 
@@ -35,7 +41,7 @@ parser.tab.c: parser.y
 
 clean:
 	make -C libft fclean
-	rm -f lex.yy.c parser.tab.c parser.tab.h $(NAME)
+	rm -f lex.yy.c parser.tab.c parser.tab.h $(NAME) $(OBJ)
 
 test: all
 	make -C libft
@@ -44,6 +50,6 @@ test: all
 re: clean all
 
 sclean:
-	rm -f lex.yy.c parser.tab.c parser.tab.h $(NAME)
+	rm -f lex.yy.c parser.tab.c parser.tab.h $(NAME) $(OBJ)
 
 sre: sclean all

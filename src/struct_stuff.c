@@ -227,7 +227,7 @@ t_stmt *last_ele(t_stmt *ele) {
 #pragma region printing
 
 void print_indentation(int indent) {
-  for (size_t i = 0; i < indent; i++)
+  for (size_t i = 0; i < (size_t)indent; i++)
     printf("\t");
 }
 
@@ -513,16 +513,6 @@ void print_expr(t_expr *expr) {
     print_expr(expr->next->left);
     print_function_params(expr->next->next);
     printf(")");
-    break;
-  case EXPR_AR_DEREF:
-    if (expr->var != NULL) {
-      printf("%s", expr->var);
-      expr = expr->next;
-    }
-    printf("[");
-    print_expr(expr->left);
-    printf("]");
-    print_expr(expr->next);
     break;
   }
   return;

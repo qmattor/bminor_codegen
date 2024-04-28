@@ -6,13 +6,36 @@
 /*   By: qmattor <Quincy_Mattor@student.uml.edu>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/25 12:59:10 by qmattor           #+#    #+#             */
-/*   Updated: 2024/04/26 12:24:25 by qmattor          ###   ########.fr       */
+/*   Updated: 2024/04/27 21:44:41 by qmattor          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-/*
- * this is basically the thing as the type checking hash table except it's only
- * for variables and it stores their location. The reason why I'm using the same
- * structure is so that I maintain scope layers properly and reference the right
- * variable.
- */
+// Chris was here
+
+#include "../libft/libft.h"
+#include "structs.h"
+#include <stdio.h>
+
+#ifndef __VARIABLE_MANAGMENT__
+#define __VARIABLE_MANAGMENT__
+
+typedef struct s_lookup {
+  char *name;
+  int loc;
+  struct s_lookup *next;
+} t_lookup;
+
+typedef struct s_block {
+  t_lookup *block;
+  struct s_block *next;
+} t_block;
+
+char *symbol_codegen(char *symbol);
+void close_frame();
+void symbol_pushed(char *symbol);
+void frame_setup(t_param_dec *params);
+void dump_manager();
+void start_block();
+void end_block();
+
+#endif

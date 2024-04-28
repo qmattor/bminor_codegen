@@ -85,7 +85,6 @@ typedef enum {
   EXPR_DEREF,
   EXPR_ASMT,
   EXPR_FCNT_CALL,
-  EXPR_AR_DEREF
 } e_expr;
 
 struct s_expr;
