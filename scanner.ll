@@ -33,7 +33,7 @@
 "print"						return(PRINT);
 "return"					return(RETN);
 [a-zA-Z_][a-zA-Z_0-9]*		{yylval.str_lit = ft_strdup(yytext); return(VAR);}
-[+-]?[0-9]+					{yylval.int_lit = atoi(yytext); return(NUMBER);}
+[+]?[0-9]+					{yylval.int_lit = atoi(yytext); return(NUMBER);}
 "//".*						{yylval.str_lit = ft_strdup(yytext); return(COMMENT);}
 "!="						return(NEQUAL);
 "=="						return(EQUALEQUAL);

@@ -6,7 +6,7 @@
 /*   By: qmattor <Quincy_Mattor@student.uml.edu>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/24 12:27:10 by qmattor           #+#    #+#             */
-/*   Updated: 2024/04/28 01:30:07 by qmattor          ###   ########.fr       */
+/*   Updated: 2024/04/28 19:58:36 by qmattor          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -30,5 +30,6 @@ void gen_global(t_global *global);
 void gen_func(t_func *func);
 int gen_expr_op(t_expr *expr, int regA, int regB);
 void gen_expr_op_cmp(char *op, int regA, int regB);
+int gen_expr(t_expr *expr);
 void debug_printf(char *fmt, ...);
 #endif

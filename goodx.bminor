@@ -1,18 +1,9 @@
-facthelper: function integer ( n: integer, a: integer ) = {
-	if( n==0 ) {
-		return a;
-	} else {
-		return facthelper( n - 1, n * a );
-	}
-}
-
-fact: function integer ( x: integer ) =
-{
-	return facthelper( x, 1 );
-}
-
 main: function integer () = 
 {
-	return fact(5);
+	x: integer = 0;
+	while (x < 10) {
+		x++;
+	}
+	return x;
 }
 

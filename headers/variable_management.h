@@ -6,7 +6,7 @@
 /*   By: qmattor <Quincy_Mattor@student.uml.edu>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/25 12:59:10 by qmattor           #+#    #+#             */
-/*   Updated: 2024/04/27 21:44:41 by qmattor          ###   ########.fr       */
+/*   Updated: 2024/04/28 19:59:36 by qmattor          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -37,5 +37,7 @@ void frame_setup(t_param_dec *params);
 void dump_manager();
 void start_block();
 void end_block();
+void param_pushed();
+void param_pop();
 
 #endif

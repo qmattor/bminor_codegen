@@ -22,9 +22,9 @@ our code generation to match that.
 the most comprehensive documentation that we found was here:
 https://web.stanford.edu/class/cs107/resources/x86-64-reference.pdf
 
+
 known issues:
-the scanner can read "x-1" as "x" and "-1" instead of "x" "-" "1"
-	- just make sure expressions are have spaces in between, I'm not
-	sure how to fix that tbh
+
+register leak somewhere
 
 

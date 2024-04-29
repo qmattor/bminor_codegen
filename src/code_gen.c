@@ -6,7 +6,7 @@
 /*   By: qmattor <Quincy_Mattor@student.uml.edu>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/24 12:30:23 by qmattor           #+#    #+#             */
-/*   Updated: 2024/04/28 16:42:11 by qmattor          ###   ########.fr       */
+/*   Updated: 2024/04/28 21:19:16 by qmattor          ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,27 +26,46 @@ void debug_printf(char *fmt, ...) {
 void debug_printf(char *fmt, ...) { (void)fmt; }
 #endif
 
-t_global_stack *s = &(t_global_stack){NULL, NULL};
+t_global_stack *s = NULL;
 
 int gen_value(t_value *val) {
   int regA = scratch_alloc();
+  char *tmp;
   switch (val->value_type) {
   case VAL_BOOL:
-    printf("movq $%i, %s\n", val->boolean, register_name(regA));
+    printf("\tmovq $%i, %s\n", val->boolean, register_name(regA));
     break;
   case VAL_CHAR:
-    printf("movq $%i, %s\n", val->char_lit, register_name(regA));
+    printf("\tmovq $%i, %s\n", val->char_lit, register_name(regA));
     break;
   case VAL_INT:
-    printf("movq $%i, %s\n", val->int_lit, register_name(regA));
+    printf("\tmovq $%i, %s\n", val->int_lit, register_name(regA));
     break;
   case VAL_VAR:
-    printf("movq %s, %s\n", symbol_codegen(val->name), register_name(regA));
+    printf("\tmovq %s, %s\n", symbol_codegen(val->name), register_name(regA));
     break;
   case VAL_STR_LIT:
+    tmp = label_genereate();
+    printf("%s: .ascii %s\n", tmp, val->str_lit);
+    printf(".set msglen, (. - %s)\n", tmp);
+    printf("\tmovq %s, %s\n", tmp,
+           register_name(regA)); // Return address of start of string literal
   case VAL_ARR_LIT:
+    tmp = label_genereate();
+    int offset = 0;
+
+    // Walk the comma sep
+    t_comma_sep *head = val->arr_lit;
+    while (head) {
+      offset += 8;
+      regA = gen_expr(head->item);
+      printf("\tmovq -%i(rsp), %s", offset, register_name(regA));
+      head = head->next;
+    }
+    printf("\taddq $%i, %%rsp\n", offset);
+    param_pushed(offset);
   case VAL_ARR:
-    printf("NOT IMPLIMENTED\n");
+    printf("\tNOT IMPLIMENTED\n");
     break;
   }
   return regA;
@@ -62,38 +81,34 @@ int gen_expr(t_expr *expr) {
   case EXPR_DEC:
     regA = scratch_alloc();
     regB = scratch_alloc();
-    printf("movq %s, %s\n", symbol_codegen(expr->value->name),
+    printf("\tmovq %s, %s\n", symbol_codegen(expr->value->name),
            register_name(regA));
-    printf("movq $1, %s\n", register_name(regB));
-    printf("subq %s, %s\n", register_name(regB), register_name(regA));
-    printf("movq %s, %s\n", register_name(regA),
+    printf("\tmovq $1, %s\n", register_name(regB));
+    printf("\tsubq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\tmovq %s, %s\n", register_name(regA),
            symbol_codegen(expr->value->name));
     scratch_free(regB);
     break;
   case EXPR_INC:
     regA = scratch_alloc();
     regB = scratch_alloc();
-    printf("movq %s, %s\n", symbol_codegen(expr->value->name),
+    printf("\tmovq %s, %s\n", symbol_codegen(expr->value->name),
            register_name(regA));
-    printf("movq $1, %s\n", register_name(regB));
-    printf("addq %s, %s\n", register_name(regB), register_name(regA));
-    printf("movq %s, %s\n", register_name(regA),
+    printf("\tmovq $1, %s\n", register_name(regB));
+    printf("\taddq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\tmovq %s, %s\n", register_name(regA),
            symbol_codegen(expr->value->name));
     scratch_free(regB);
     break;
   case EXPR_DEREF:
-    // idk why theres two
     regA = scratch_alloc();
     break;
   case EXPR_OP:
     // Helper function generates code
-    debug_printf("%i\n", __LINE__);
     regA = gen_expr(expr->left);
     regB = expr->right ? gen_expr(expr->right) : -1;
-    debug_printf("%i\n", __LINE__);
-
     gen_expr_op(expr, regA, regB); // Returns what we want in regA
-    debug_printf("%i\n", __LINE__);
+    scratch_free(regB);
     break;
   case EXPR_VAL:
     regA = gen_value(expr->value);
@@ -102,26 +117,35 @@ int gen_expr(t_expr *expr) {
     tmp = expr->next;
     while (tmp) {
       regA = gen_expr(tmp->left);
-      printf("pushq %s\n", register_name(regA));
+      printf("\tpushq $0\n");
+      printf("movq %s, %s", register_name(regA), "8(%rsp)");
       scratch_free(regA);
+      param_pushed(8);
       tmp = tmp->next;
     }
-    printf("call %s\n", expr->var);
+    printf("\tcall %s\n", expr->var);
     regA = scratch_alloc();
-    printf("movq %%rax, %s\n", register_name(regA));
+    printf("\tmovq %%rax, %s\n", register_name(regA));
+    // remove args from stack
+    tmp = expr->next;
+    while (tmp) {
+      printf("\tpopq %%rax\n");
+      param_pop();
+      tmp = tmp->next;
+    }
     break;
   case EXPR_UNARY:
     regA = gen_expr(expr->left);
     if (expr->op == OP_LOGICAL_NOT) {
-      printf("not %s\n", register_name(regA));
+      printf("\tnotq %s\n", register_name(regA));
     } else {
       // only other unary operator
-      printf("neg %s\n", register_name(regA));
+      printf("\tnegq %s\n", register_name(regA));
     }
     break;
   case EXPR_ASMT:
     regA = gen_expr(expr->left);
-    printf("movq %s, %s\n", register_name(regA), symbol_codegen(expr->var));
+    printf("\tmovq %s, %s\n", register_name(regA), symbol_codegen(expr->var));
     break;
   case EXPR_PARENT:
     regA = gen_expr(expr->left);
@@ -140,25 +164,19 @@ void gen_statement(t_stmt *stmt) {
     debug_printf("%i\n", __LINE__);
     switch (stmt->kind) {
     case STMT_IF_ELSE:
-      debug_printf("%i\n", __LINE__);
       label_start = label_genereate();
       label_end = label_genereate();
-      debug_printf("%i\n", __LINE__);
       results = gen_expr(stmt->expr);
       reg = scratch_alloc();
-      debug_printf("%i\n", __LINE__);
-      printf("movq $1, %s\n", register_name(reg));
-      printf("cmp %s, %s\n", register_name(reg), register_name(results));
+      printf("\tmovq $1, %s\n", register_name(reg));
+      printf("\tcmpq %s, %s\n", register_name(reg), register_name(results));
       scratch_free(reg);
       scratch_free(results);
-      printf("jne %s\n", label_start);
-      debug_printf("%i\n", __LINE__);
+      printf("\tjne %s\n", label_start);
       start_block();
-      debug_printf("%i\n", __LINE__);
       gen_statement(stmt->body);
       end_block();
-      debug_printf("%i\n", __LINE__);
-      printf("jmp %s\n", label_end);
+      printf("\tjmp %s\n", label_end);
       printf("%s:\n", label_start);
       if (stmt->else_body) {
         start_block();
@@ -168,46 +186,61 @@ void gen_statement(t_stmt *stmt) {
       printf("%s:\n", label_end);
       break;
     case STMT_ASMT:
+      symbol_pushed(stmt->decl->var_name);
       if (stmt->expr) {
         results = gen_expr(stmt->expr);
-        printf("pushq %s\n", register_name(results));
+        printf("\tpushq $0\n");
+        printf("\tmovq %s, %s\n", register_name(results),
+               symbol_codegen(stmt->decl->var_name));
+        scratch_free(results);
       } else
-        printf("pushq $0\n");
-      symbol_pushed(stmt->decl->var_name);
+        printf("\tpushq $0\n");
       break;
     case STMT_COMMENT:
       // do nothing
       break;
     case STMT_DECL:
-      printf("pushq $0\n");
+      printf("\tpushq $0\n");
       symbol_pushed(stmt->decl->var_name);
       break;
     case STMT_EXPR:
-      gen_expr(stmt->expr);
+      scratch_free(gen_expr(stmt->expr));
       break;
     case STMT_FOR:
       label_start = label_genereate();
       label_end = label_genereate();
 
-      start_block();
-
       // Generate assignment
       if (stmt->init_stmt) {
-        gen_expr(stmt->init_stmt->next_expr);
-        gen_expr(stmt->init_stmt->expr);
+        if (stmt->init_stmt->decl) {
+          // see stmt_dec
+          printf("\tpushq $0\n");
+          symbol_pushed(stmt->init_stmt->decl->var_name);
+          results = gen_expr(stmt->init_stmt->expr);
+          printf("\tmovq %s, %s\n", register_name(results),
+                 symbol_codegen(stmt->init_stmt->next_expr->var));
+          scratch_free(results);
+        } else {
+          // this should be an expr but isn't so we have to copy some code here
+          results = gen_expr(stmt->init_stmt->expr);
+          printf("\tmovq %s, %s\n", register_name(results),
+                 symbol_codegen(stmt->init_stmt->next_expr->var));
+          scratch_free(results);
+        }
       }
 
       printf("%s:\n", label_start); // For begin
 
-      if (stmt->body)
-        gen_statement(stmt->body);
-
       // Conditional portion, reg is either 1 or 0
       reg = gen_expr(stmt->expr);
-      printf("cmp $0, %s", register_name(reg));
-      printf("jne %s", label_start); // If not zero, don't break out
-
+      printf("\tcmpq $1, %s\n", register_name(reg));
+      printf("\tjne %s\n", label_end); // If not zero, don't break out
+      start_block();
+      gen_statement(stmt->body);
       end_block();
+      printf("\tjmp %s\n", label_start); // If not zero, don't break out
+      printf("%s:\n", label_end);
+      scratch_free(reg);
       break;
 
     case STMT_BLOCK:
@@ -216,31 +249,32 @@ void gen_statement(t_stmt *stmt) {
       end_block();
       break;
     case STMT_PRINT:
+
       break;
     case STMT_WHILE:
       label_start = label_genereate();
       label_end = label_genereate();
       printf("%s:\n", label_start);
       results = gen_expr(stmt->expr);
-      reg = scratch_alloc();
-      printf("movq $1, %s\n", register_name(reg));
-      printf("cmp %s, %s\n", register_name(reg), register_name(results));
-      printf("jne %s\n", label_end);
+      printf("\tcmpq $0, %s\n", register_name(results));
+      printf("\tjne %s\n", label_end);
       scratch_free(reg);
       scratch_free(results);
       start_block();
       gen_statement(stmt->body);
       end_block();
+      printf("\tjmp %s\n", label_start);
       printf("%s:\n", label_end);
       break;
     case STMT_FOR_ASMT: // Do nothing
       break;
     case STMT_RETURN:
       results = gen_expr(stmt->expr);
-      printf("movq %s, %%rax\n", register_name(results));
-      printf("movq %%rbp, %%rsp\n");
-      printf("popq %%rbp\n");
-      printf("ret\n");
+      printf("\tmovq %s, %%rax\n", register_name(results));
+      printf("\tmovq %%rbp, %%rsp\n");
+      printf("\tpopq %%rbp\n");
+      printf("\tret\n");
+      scratch_alloc(results);
       break;
     }
     stmt = stmt->next;
@@ -253,8 +287,8 @@ void gen_func(t_func *func) {
     return;
   printf("%s:\n", func->name);
   frame_setup(func->params);
-  printf("pushq %%rbp\n");
-  printf("movq %%rsp, %%rbp\n");
+  printf("\tpushq %%rbp\n");
+  printf("\tmovq %%rsp, %%rbp\n");
   gen_statement(func->statements);
   // since a different function is a whole different context
   // we dump the manager
@@ -279,88 +313,65 @@ int gen_expr_op(t_expr *expr, int regA, int regB) {
     printf("NOP\n"); // Is this even right? NOPS
     break;
   case (OP_PLUS):
-    printf("addq %s, %s\n", register_name(regB), register_name(regA));
-    scratch_free(regB);
+    printf("\taddq %s, %s\n", register_name(regB), register_name(regA));
     break;
   case (OP_MINUS):
     // Registers may be backwards
-    printf("subq %s, %s\n", register_name(regB), register_name(regA));
-    scratch_free(regB);
+    printf("\tsubq %s, %s\n", register_name(regB), register_name(regA));
     break;
   case (OP_MULT):
-    printf("imulq %s, %s", register_name(regB), register_name(regA));
-    scratch_free(regB);
+    printf("\timulq %s, %s\n", register_name(regB), register_name(regA));
     break;
-
-  // Pretty sure these both need division
   case (OP_DIV):
-    printf("idivq %s, %s\n", register_name(regB), register_name(regA));
-    printf("movq %%rax, %s\n", register_name(regA));
-    scratch_free(regB);
+    printf("\tidivq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\tmovq %%rax, %s\n", register_name(regA));
     break;
   case (OP_MOD):
-    printf("idivq %s, %s\n", register_name(regB), register_name(regA));
-    printf("movq %%rdx, %s\n", register_name(regA));
-    scratch_free(regB);
+    printf("\tidivq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\tmovq %%rdx, %s\n", register_name(regA));
     break;
 
-  // for the comparison operators, we need to convert the results to a
-  // generalized "yes or no jump". So for example for equalequal we
-  // would test equality and then set a specific flag to true based on
-  // that
+  // Comparison Operators
   case (OP_EQUALEQUAL):
-    tmp = "je";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
-    debug_printf("%i\n", __LINE__);
+    gen_expr_op_cmp("je", regA, regB);
     break;
   case (OP_NEQUAL):
-    tmp = "jne";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
+    gen_expr_op_cmp("jne", regA, regB);
     break;
   case (OP_GT):
-    tmp = "jg";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
+    gen_expr_op_cmp("jg", regA, regB);
     break;
   case (OP_GTEQUAL):
-    tmp = "jge";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
+    gen_expr_op_cmp("jge", regA, regB);
     break;
   case (OP_LT):
-    tmp = "jl";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
+    gen_expr_op_cmp("jl", regA, regB);
     break;
   case (OP_LTEQUAL):
-    tmp = "jle";
-    gen_expr_op_cmp(tmp, regA, regB);
-    scratch_free(regB);
+    gen_expr_op_cmp("jle", regA, regB);
     break;
   case (OP_LOGICAL_AND):
-    printf("andq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\tandq %s, %s\n", register_name(regB), register_name(regA));
     scratch_free(regB);
     break;
   case (OP_LOGICAL_OR):
-    printf("orq %s, %s\n", register_name(regB), register_name(regA));
+    printf("\torq %s, %s\n", register_name(regB), register_name(regA));
     scratch_free(regB);
     break;
   case (OP_LOGICAL_NOT):
-    printf("notq %s\n", register_name(regA));
+    printf("\tnotq %s\n", register_name(regA));
     scratch_free(regB);
     break;
-  case (OP_EXP): // lolmao
-    printf("movq %s, %%rax\n", register_name(regA));
-    printf("movq %s, %%rcx\n", register_name(regB));
-    printf("movq $1, %%rdx\n");
+  case (OP_EXP):
+    printf("\tmovq %s, %%rax\n", register_name(regA));
+    printf("\tmovq %s, %%rcx\n", register_name(regB));
+    printf("\tmovq $1, %%rdx\n");
     tmp = label_genereate();
     printf("%s:\n", tmp);
-    printf("imulq %%rcx, %%rax\n");
-    printf("decq %%rdx\n");
-    printf("jnz %s\n", tmp);
-    printf("movq %%rax, %s\n", register_name(regA));
+    printf("\timulq %%rcx, %%rax\n");
+    printf("\tdecq %%rdx\n");
+    printf("\tjnz %s\n", tmp);
+    printf("\tmovq %%rax, %s\n", register_name(regA));
     scratch_free(regB);
     break;
   }
@@ -372,48 +383,15 @@ void gen_expr_op_cmp(char *op, int regA, int regB) {
   char *endLabel = label_genereate();
   debug_printf("%i\n", __LINE__);
 
-  printf("cmpq %s, %s\n", register_name(regA), register_name(regB));
-  printf("%s, %s\n", op, tempLabel); // Do jump
-  printf("movq $0, %s\n", register_name(regA));
-  printf("jmp %s\n", endLabel); // Alternative jump
+  printf("\tcmpq %s, %s\n", register_name(regA), register_name(regB));
+  printf("\t%s %s\n", op, tempLabel); // Do jump
+  printf("\tmovq $0, %s\n", register_name(regA));
+  printf("\tjmp %s\n", endLabel); // Alternative jump
   printf("%s:\n", tempLabel);
-  printf("movq $1, %s\n", register_name(regA));
+  printf("\tmovq $1, %s\n", register_name(regA));
   printf("%s:\n", endLabel);
   debug_printf("%i\n", __LINE__);
 }
-
-// static int const_int_expr(t_expr *expr) {
-//   int left;
-//   int right;
-//   switch (expr->kind) {
-//   case EXPR_OP:
-//     left = const_int_expr(expr->left);
-//     right = const_int_expr(expr->right);
-//     switch (expr->op) {
-//     case OP_PLUS:
-//       return left + right;
-//     case OP_MINUS:
-//       return left - right;
-//     case OP_MULT:
-//       return left * right;
-//     case OP_DIV:
-//       return left / right;
-//     case OP_MOD:
-//       return left % right;
-//     default:
-//       printf("error generating const value\n");
-//       exit(1);
-//     };
-//     break;
-//   case EXPR_VAL:
-//     return expr->value->int_lit;
-//     break;
-//   default:
-//     printf("error generating const value\n");
-//     exit(1);
-//   }
-//   return 4;
-// }
 
 void gen_globals() {
   debug_printf("%i\n", __LINE__);
@@ -424,16 +402,17 @@ void gen_globals() {
     printf("%s:\n", s->g->dec->var_name);
     printf(".long 0x0\n");
     printf(".size 0x%X\n", 4); // idk man
-
-    // if (s->g->dec->type->t == T_INT)
-    //   printf(".long 0x%X\n", const_int_expr(s->g->expr));
-    // else
-    //   printf(".long 0x%X\n", s->g->expr->value->char_lit);
     s = s->next;
   }
 }
 void code_gen(t_file *tree) {
-  debug_printf("%i\n", __LINE__);
+  // call main, move results into rbx and return.
+  printf(".global main\n");
+  printf(".text\n");
+  // printf("call main\n");
+  // printf("movq %%rax, %%rbx\n");
+  // printf("movq $1, %%rax\n");
+  // printf("int $0x80\n");
   while (tree) {
     if (tree->global) {
       gen_global(tree->global);
@@ -443,5 +422,5 @@ void code_gen(t_file *tree) {
     }
     tree = tree->next;
   }
-  // gen_globals();
+  gen_globals();
 }
